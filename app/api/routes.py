@@ -198,6 +198,32 @@ class MonitorRequest(BaseModel):
     email: str
     interval_minutes: int = 60 # Default to 1 hour, but adjustable for the Datathon demo
 
+@router.post("/monitor/start")
+async def start_monitoring(req: MonitorRequest):
+    """API Endpoint to lock a product in and start the background clock."""
+    job_id = f"monitor_{req.keyword.replace(' ', '_')}"
+    
+    # Remove existing job if it exists to avoid duplicate emails
+    if scheduler.get_job(job_id):
+        scheduler.remove_job(job_id)
+        
+    # Schedule the recurring job
+    scheduler.add_job(
+        run_sentinel_pipeline, 
+        'interval', 
+        minutes=req.interval_minutes, 
+        args=[req.keyword, req.email],
+        id=job_id
+    )
+    
+    # BONUS: Kick off the very first run immediately in the background so you don't have to wait an hour!
+    scheduler.add_job(run_sentinel_pipeline, 'date', args=[req.keyword, req.email])
+    
+    return {
+        "status": "success", 
+        "message": f"🛡️ AEGIS Sentinel deployed for '{req.keyword}'. Emailing {req.email} every {req.interval_minutes} minutes."
+    }
+
 @router.post("/monitor/stop")
 async def stop_monitoring(req: KeywordRequest):
     """API Endpoint to kill a running background monitor."""
