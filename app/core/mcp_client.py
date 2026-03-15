@@ -1,11 +1,8 @@
-"""
-app/core/mcp_client.py
-"""
 import sys
 import os
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
-# 1. Dynamically grab the Python executable from your active virtual environment
+# 1. Dynamically grab the Python executable
 python_exe = sys.executable
 
 # 2. Map the exact paths to your isolated server files
@@ -14,21 +11,27 @@ intel_server_path = os.path.join(base_dir, "mcp_servers", "intel_server.py")
 command_server_path = os.path.join(base_dir, "mcp_servers", "command_server.py")
 mail_server_path = os.path.join(base_dir, "mcp_servers", "mcp_server_mail.py")
 
-# 3. Configure the secure subprocess connections
+# 🚨 CRITICAL CLOUD FIX: Grab the live Render environment variables
+current_env = dict(os.environ)
+
+# 3. Configure the secure subprocess connections and pass the environment
 aegis_mcp_client = MultiServerMCPClient({
     "intel": {
         "command": python_exe,
         "args": [intel_server_path],
         "transport": "stdio",
+        "env": current_env  # <-- Hand the keys to the child!
     },
     "command": {
         "command": python_exe,
         "args": [command_server_path],
         "transport": "stdio",
+        "env": current_env  # <-- Hand the keys to the child!
     },
     "mail": {
         "command": python_exe,
         "args": [mail_server_path],
         "transport": "stdio",
+        "env": current_env  # <-- Hand the keys to the child!
     }
 })
